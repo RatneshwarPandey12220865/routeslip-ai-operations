@@ -27,7 +27,7 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
     throw new ApiError(0, "The server is not reachable. Check the connection and try again");
   }
   if (response.status === 401 && !path.startsWith("/auth/login")) {
-    window.location.assign("/login");
+    window.location.replace("/login");
   }
   const data = response.status === 204 ? undefined : await response.json().catch(() => undefined);
   if (!response.ok) throw new ApiError(response.status, describe(data?.detail));

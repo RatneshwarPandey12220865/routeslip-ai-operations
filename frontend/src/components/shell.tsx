@@ -40,7 +40,7 @@ export const useCan = (permission: string) => useMe().permissions.includes(permi
 
 async function signOut() {
   await api("/auth/logout", "POST");
-  window.location.assign("/login");
+  window.location.replace("/login");
 }
 
 export function Shell({ children }: { children: ReactNode }) {
