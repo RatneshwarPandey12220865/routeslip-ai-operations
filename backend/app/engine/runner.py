@@ -57,7 +57,7 @@ def _finish(run: Run, status: str, output: dict | None = None, error: str | None
         if changed and status != "waiting":
             detail = {"error": error} if error else {}
             audit.record(
-                db, run.tenant_id, "workflow engine", f"run.{status}", f"run:{run.id}", detail
+                db, run.tenant_id, "Workflow engine", f"run.{status}", f"run:{run.id}", detail
             )
         db.commit()
 

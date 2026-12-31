@@ -45,6 +45,6 @@ def _start(workflow_id: str, body: bytes, signature: str | None, key: str | None
         raise HTTPException(400, "The body must be a JSON object")
     with tenant_session(workflow.tenant_id) as db:
         run = start_run(
-            db, workflow, given, actor="webhook", trigger="webhook", idempotency_key=key
+            db, workflow, given, actor="Webhook", trigger="webhook", idempotency_key=key
         )
         return {"run_id": run.id, "status": run.status}

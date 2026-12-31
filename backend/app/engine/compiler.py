@@ -53,7 +53,7 @@ def _wait_for_person(tenant_id: str, run_id: str, step: ApprovalStep, values: di
                 db.add(approval)
                 db.flush()
                 audit.record(
-                    db, tenant_id, "workflow engine", "approval.requested", f"run:{run_id}"
+                    db, tenant_id, "Workflow engine", "approval.requested", f"run:{run_id}"
                 )
                 db.commit()
         if approval.status != "pending":

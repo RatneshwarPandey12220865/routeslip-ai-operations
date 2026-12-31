@@ -10,6 +10,7 @@ from app import services, worker
 from app.config import get_settings
 from app.db import system_session, tenant_session
 from app.engine.runner import advance
+from app.llm import get_llm
 from app.models import Approval, Record, Run, StepAttempt, Tenant, User, Workflow, now
 from app.security import hash_password
 from app.templates import load_templates
@@ -169,6 +170,7 @@ def seed() -> bool:
         db.add_all(_records())
         db.commit()
 
+    get_llm()  # load the model client now, so the first run's timing does not include it
     # Run in this process, whatever queue the server uses, so the history exists on return.
     original, services.dispatch = worker.dispatch, advance
     try:

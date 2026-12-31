@@ -90,7 +90,12 @@ def _attempt(tenant_id, run_id, step, values, attempt_id, started) -> dict:
             attempt.cost_usd = usage.cost_usd
         if isinstance(step, SideEffect):
             audit.record(
-                db, tenant_id, f"{step.agent} agent", f"step.{step.type}", f"run:{run_id}", output
+                db,
+                tenant_id,
+                f"{step.agent.capitalize()} agent",
+                f"step.{step.type}",
+                f"run:{run_id}",
+                output,
             )
         db.commit()
         return output
