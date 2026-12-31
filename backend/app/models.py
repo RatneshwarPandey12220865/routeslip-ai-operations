@@ -92,6 +92,8 @@ class Run(TenantScoped, Base):
     started_by: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now, index=True)
     finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    # Renewed at every step. A running run with an old lease belongs to a worker that died.
+    leased_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
 
 
 class StepAttempt(TenantScoped, Base):
