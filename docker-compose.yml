@@ -1,0 +1,70 @@
+x-backend: &backend
+  build: ./backend
+  image: routeslip-backend
+  environment: &environment
+    ROUTESLIP_DATABASE_URL: postgresql+psycopg://routeslip:routeslip@postgres:5432/routeslip
+    ROUTESLIP_REDIS_URL: redis://redis:6379/0
+    ROUTESLIP_QUEUE: celery
+    ROUTESLIP_JWT_SECRET: ${ROUTESLIP_JWT_SECRET:-development-only-secret-change-me-now}
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ROUTESLIP_SMTP_HOST: ${ROUTESLIP_SMTP_HOST:-}
+    ROUTESLIP_SMTP_USERNAME: ${ROUTESLIP_SMTP_USERNAME:-}
+    ROUTESLIP_SMTP_PASSWORD: ${ROUTESLIP_SMTP_PASSWORD:-}
+    ROUTESLIP_SMTP_FROM: ${ROUTESLIP_SMTP_FROM:-operations@example.com}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: routeslip
+      POSTGRES_PASSWORD: routeslip
+      POSTGRES_DB: routeslip
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U routeslip"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  prepare:
+    <<: *backend
+    command: sh -c "python -m app.prestart && python -m app.seed"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    ports: ["8000:8000"]
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      retries: 12
+
+  worker:
+    <<: *backend
+    # -B runs the schedule that resumes stalled runs. Move it to its own service before
+    # scaling the worker beyond one replica.
+    command: celery -A app.worker.celery_app worker -B -s /tmp/beat --loglevel=info --concurrency=4
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  web:
+    build: ./frontend
+    environment:
+      API_URL: http://api:8000
+    ports: ["3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  postgres:
