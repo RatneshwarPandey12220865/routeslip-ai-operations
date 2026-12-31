@@ -1,0 +1,38 @@
+{
+  "key": "document_verification",
+  "name": "Document verification",
+  "description": "Compares an identity document with the customer record and flags anything that does not match.",
+  "definition": {
+    "subject": "Verify {{input.customer}}",
+    "inputs": [
+      { "name": "customer", "label": "Customer email", "kind": "email", "sample": "ritu@bluepeak.example" },
+      { "name": "document", "label": "Document text", "kind": "long_text", "sample": "GST REGISTRATION CERTIFICATE\n\nLegal name: Bluepeak Outdoors Pvt Ltd\nRegistration number: 29ABCDE1234F1Z5\nValid until: 31 December 2027" }
+    ],
+    "steps": [
+      { "key": "account", "type": "lookup", "title": "Find the customer", "collection": "customers", "record": "{{input.customer}}" },
+      {
+        "key": "read", "type": "extract", "title": "Read the document", "document": "{{input.document}}", "min_confidence": 0.8,
+        "fields": [
+          { "name": "legal_name", "label": "Legal name", "aliases": ["Name of business"] },
+          { "name": "registration", "label": "Registration number", "aliases": ["GSTIN"] },
+          { "name": "valid_until", "label": "Valid until", "kind": "date", "aliases": ["Expiry date"] }
+        ]
+      },
+      {
+        "key": "checks", "type": "check", "title": "Compare with the record",
+        "rules": [
+          { "fails_when": { "all": [{ "path": "steps.read.fields.legal_name", "op": "ne", "value": "{{steps.account.data.legal_name}}" }] }, "message": "Name on file is {{steps.account.data.legal_name}}, document says {{steps.read.fields.legal_name}}" },
+          { "fails_when": { "all": [{ "path": "steps.read.fields.registration", "op": "ne", "value": "{{steps.account.data.registration}}" }] }, "message": "The registration number does not match" },
+          { "fails_when": { "any": [{ "path": "steps.read.fields.valid_until", "op": "lt", "value": "{{run.today}}" }, { "path": "steps.read.fields.valid_until", "op": "missing" }] }, "message": "The document has expired or shows no end date" }
+        ]
+      },
+      {
+        "key": "review", "type": "approval", "title": "Decide on a mismatch",
+        "when": { "all": [{ "path": "steps.checks.passed", "op": "eq", "value": false }] },
+        "reason": "{{steps.checks.summary}}",
+        "facts": { "Customer": "{{steps.account.data.name}}", "Document name": "{{steps.read.fields.legal_name}}", "Registration": "{{steps.read.fields.registration}}", "Valid until": "{{steps.read.fields.valid_until}}" }
+      },
+      { "key": "mark", "type": "write", "title": "Mark as verified", "collection": "customers", "record": "{{input.customer}}", "values": { "verified": true, "verified_until": "{{steps.read.fields.valid_until}}" } }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "key": "leave_request",
+  "name": "Leave request",
+  "description": "Checks leave balance and team cover, gets a decision when one is needed, and updates the balance.",
+  "definition": {
+    "subject": "Leave for {{input.employee_id}}",
+    "inputs": [
+      { "name": "employee_id", "label": "Employee ID", "sample": "E-204" },
+      { "name": "start", "label": "First day", "kind": "date", "sample": "2026-04-06" },
+      { "name": "days", "label": "Working days", "kind": "number", "sample": "4" },
+      { "name": "note", "label": "Reason", "kind": "long_text", "required": false, "sample": "My sister's wedding in Pune." }
+    ],
+    "steps": [
+      { "key": "employee", "type": "lookup", "title": "Find the employee", "collection": "employees", "record": "{{input.employee_id}}" },
+      {
+        "key": "checks", "type": "check", "title": "Check balance and cover",
+        "rules": [
+          { "fails_when": { "all": [{ "path": "input.days", "op": "gt", "value": "{{steps.employee.data.leave_balance}}" }] }, "message": "{{steps.employee.data.name}} has {{steps.employee.data.leave_balance}} days left and asked for {{input.days}}" },
+          { "fails_when": { "all": [{ "path": "steps.employee.data.status", "op": "ne", "value": "active" }] }, "message": "The employee record is not active" }
+        ]
+      },
+      {
+        "key": "reply", "type": "draft_email", "title": "Draft the reply",
+        "brief": "Tell the employee their leave is approved. Be warm, and mention the reason only if one is given.",
+        "facts": { "employee": "{{steps.employee.data.name}}", "first_day": "{{input.start}}", "days": "{{input.days}}", "balance": "{{steps.employee.data.leave_balance}}" },
+        "subject": "Your leave from {{input.start}}",
+        "body": "Hi {{steps.employee.data.name}},\n\nYour leave of {{input.days}} working days from {{input.start}} is approved.\n\nPeople team"
+      },
+      {
+        "key": "review", "type": "approval", "title": "Approve leave",
+        "reason": "{{steps.checks.summary}}",
+        "facts": { "Employee": "{{steps.employee.data.name}}", "Team": "{{steps.employee.data.team}}", "Days requested": "{{input.days}}", "Days left": "{{steps.employee.data.leave_balance}}" },
+        "draft": { "subject": "{{steps.reply.subject}}", "body": "{{steps.reply.body}}" }
+      },
+      { "key": "deduct", "type": "write", "title": "Update the balance", "collection": "employees", "record": "{{input.employee_id}}", "subtract": { "leave_balance": "{{input.days}}" } },
+      { "key": "tell", "type": "send_email", "title": "Tell the employee", "to": "{{steps.employee.data.email}}", "subject": "{{steps.review.draft.subject}}", "body": "{{steps.review.draft.body}}" }
+    ]
+  }
+}

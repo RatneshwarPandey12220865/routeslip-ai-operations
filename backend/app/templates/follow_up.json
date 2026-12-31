@@ -1,0 +1,39 @@
+{
+  "key": "follow_up",
+  "name": "Follow-up",
+  "description": "Drafts a follow-up on an open quote, and records when the customer was last contacted.",
+  "definition": {
+    "subject": "Follow up on {{input.quote}}",
+    "inputs": [
+      { "name": "quote", "label": "Quote number", "sample": "Q-518" }
+    ],
+    "steps": [
+      { "key": "quote", "type": "lookup", "title": "Find the quote", "collection": "quotes", "record": "{{input.quote}}" },
+      { "key": "customer", "type": "lookup", "title": "Find the customer", "collection": "customers", "record": "{{steps.quote.data.customer}}" },
+      {
+        "key": "checks", "type": "check", "title": "Check it still needs a follow-up",
+        "rules": [
+          { "fails_when": { "all": [{ "path": "steps.quote.data.status", "op": "ne", "value": "open" }] }, "message": "The quote is {{steps.quote.data.status}}, not open" },
+          { "fails_when": { "all": [{ "path": "steps.quote.data.last_contact", "op": "gte", "value": "{{run.today}}" }] }, "message": "The customer was already contacted today" }
+        ]
+      },
+      {
+        "key": "message", "type": "draft_email", "title": "Draft the follow-up",
+        "when": { "all": [{ "path": "steps.checks.passed", "op": "eq", "value": true }] },
+        "brief": "Follow up on an open quote. Refer to what was quoted, ask one clear question, and do not offer a discount.",
+        "facts": { "quote": "{{steps.quote.data}}", "customer": "{{steps.customer.data.name}}" },
+        "subject": "Your quote {{input.quote}}",
+        "body": "Hello,\n\nWe sent you quote {{input.quote}} for {{steps.quote.data.items}}. Would you like to go ahead, or is there something we should change?\n\nSales team"
+      },
+      {
+        "key": "review", "type": "approval", "title": "Check the follow-up",
+        "when": { "all": [{ "path": "steps.checks.passed", "op": "eq", "value": true }] },
+        "reason": "Last contact was {{steps.quote.data.last_contact}}",
+        "facts": { "Customer": "{{steps.customer.data.name}}", "Quote value": "INR {{steps.quote.data.amount}}", "Items": "{{steps.quote.data.items}}" },
+        "draft": { "subject": "{{steps.message.subject}}", "body": "{{steps.message.body}}" }, "allow_self_approval": true
+      },
+      { "key": "send", "type": "send_email", "title": "Send the follow-up", "when": { "all": [{ "path": "steps.review.approved", "op": "eq", "value": true }] }, "to": "{{steps.quote.data.customer}}", "subject": "{{steps.review.draft.subject}}", "body": "{{steps.review.draft.body}}" },
+      { "key": "log", "type": "write", "title": "Record the contact", "when": { "all": [{ "path": "steps.review.approved", "op": "eq", "value": true }] }, "collection": "quotes", "record": "{{input.quote}}", "values": { "last_contact": "{{run.today}}" } }
+    ]
+  }
+}

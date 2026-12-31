@@ -1,0 +1,52 @@
+{
+  "key": "invoice_processing",
+  "name": "Invoice processing",
+  "description": "Reads a supplier invoice, checks it against the vendor and purchase order, and books it for payment.",
+  "definition": {
+    "subject": "Invoice from {{input.sender}}",
+    "inputs": [
+      { "name": "sender", "label": "Received from", "kind": "email", "sample": "accounts@kaveripaper.example" },
+      { "name": "document", "label": "Invoice text", "kind": "long_text", "sample": "KAVERI PAPER MILLS\nTAX INVOICE\n\nInvoice number: KPM-2291\nInvoice date: 12 March 2026\nVendor code: V-1042\nPO number: PO-7781\n\nA4 copier paper, 400 reams\nTotal due: INR 1,18,400.00\nDue date: 11 April 2026" }
+    ],
+    "steps": [
+      {
+        "key": "read", "type": "extract", "title": "Read the invoice", "document": "{{input.document}}",
+        "fields": [
+          { "name": "number", "label": "Invoice number", "aliases": ["Invoice no", "Bill number"] },
+          { "name": "vendor_code", "label": "Vendor code", "aliases": ["Supplier code", "Vendor ID"] },
+          { "name": "po_number", "label": "PO number", "aliases": ["Purchase order", "PO"] },
+          { "name": "total", "label": "Total due", "kind": "number", "aliases": ["Amount due", "Grand total", "Total"] },
+          { "name": "due_date", "label": "Due date", "kind": "date", "aliases": ["Payment due", "Pay by"] }
+        ]
+      },
+      { "key": "vendor", "type": "lookup", "title": "Find the vendor", "collection": "vendors", "record": "{{steps.read.fields.vendor_code}}" },
+      { "key": "order", "type": "lookup", "title": "Find the purchase order", "collection": "purchase_orders", "record": "{{steps.read.fields.po_number}}", "required": false, "when": { "all": [{ "path": "steps.read.fields.po_number", "op": "exists" }] } },
+      { "key": "duplicate", "type": "lookup", "title": "Look for the same invoice", "collection": "invoices", "record": "{{steps.read.fields.number}}", "required": false },
+      {
+        "key": "checks", "type": "check", "title": "Match against the order",
+        "rules": [
+          { "fails_when": { "all": [{ "path": "steps.duplicate.found", "op": "eq", "value": true }] }, "message": "Invoice {{steps.read.fields.number}} is already booked" },
+          { "fails_when": { "all": [{ "path": "steps.vendor.data.status", "op": "ne", "value": "active" }] }, "message": "Vendor {{steps.vendor.record}} is not active" },
+          { "fails_when": { "any": [{ "path": "steps.order.found", "op": "ne", "value": true }] }, "message": "No matching purchase order" },
+          { "fails_when": { "all": [{ "path": "steps.read.fields.total", "op": "gt", "value": "{{steps.order.data.amount}}" }, { "path": "steps.order.found", "op": "eq", "value": true }] }, "message": "The invoice is for more than the purchase order" },
+          { "fails_when": { "all": [{ "path": "steps.read.complete", "op": "eq", "value": false }] }, "message": "Some fields were missing or hard to read" }
+        ]
+      },
+      {
+        "key": "review", "type": "approval", "title": "Approve invoice for payment",
+        "reason": "{{steps.checks.summary}}",
+        "facts": { "Vendor": "{{steps.vendor.data.name}}", "Invoice": "{{steps.read.fields.number}}", "Purchase order": "{{steps.read.fields.po_number}}", "Checks": "{{steps.checks.summary}}" },
+        "draft": { "amount": "{{steps.read.fields.total}}", "due_date": "{{steps.read.fields.due_date}}" }
+      },
+      {
+        "key": "book", "type": "write", "title": "Book the invoice", "collection": "invoices", "record": "{{steps.read.fields.number}}",
+        "values": { "vendor": "{{steps.vendor.record}}", "po_number": "{{steps.read.fields.po_number}}", "amount": "{{steps.review.draft.amount}}", "due_date": "{{steps.review.draft.due_date}}", "status": "approved" }
+      },
+      {
+        "key": "confirm", "type": "send_email", "title": "Confirm to the vendor", "to": "{{steps.vendor.data.email}}",
+        "subject": "Invoice {{steps.read.fields.number}} approved",
+        "body": "Hello,\n\nInvoice {{steps.read.fields.number}} for INR {{steps.review.draft.amount}} is approved and scheduled for payment by {{steps.review.draft.due_date}}.\n\nAccounts payable"
+      }
+    ]
+  }
+}

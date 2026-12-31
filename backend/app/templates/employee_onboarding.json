@@ -1,0 +1,48 @@
+{
+  "key": "employee_onboarding",
+  "name": "Employee onboarding",
+  "description": "Turns a signed offer into an employee record, an IT request and a welcome email.",
+  "definition": {
+    "subject": "Onboard from offer letter",
+    "inputs": [
+      { "name": "offer", "label": "Signed offer letter", "kind": "long_text", "sample": "OFFER OF EMPLOYMENT\n\nEmployee ID: E-311\nCandidate name: Farah Siddiqui\nPersonal email: farah.siddiqui@mail.example\nTeam: Logistics\nPosition: Dispatch Analyst\nJoining date: 1 April 2026" }
+    ],
+    "steps": [
+      {
+        "key": "read", "type": "extract", "title": "Read the offer", "document": "{{input.offer}}",
+        "fields": [
+          { "name": "employee_id", "label": "Employee ID" },
+          { "name": "name", "label": "Candidate name", "aliases": ["Name", "Full name"] },
+          { "name": "email", "label": "Personal email", "kind": "email", "aliases": ["Email"] },
+          { "name": "team", "label": "Team", "aliases": ["Department"] },
+          { "name": "position", "label": "Position", "aliases": ["Role", "Designation"] },
+          { "name": "joining", "label": "Joining date", "kind": "date", "aliases": ["Start date"] }
+        ]
+      },
+      { "key": "existing", "type": "lookup", "title": "Check for an existing record", "collection": "employees", "record": "{{steps.read.fields.employee_id}}", "required": false },
+      {
+        "key": "checks", "type": "check", "title": "Check the details",
+        "rules": [
+          { "fails_when": { "all": [{ "path": "steps.existing.found", "op": "eq", "value": true }] }, "message": "{{steps.read.fields.employee_id}} already belongs to an employee" },
+          { "fails_when": { "all": [{ "path": "steps.read.complete", "op": "eq", "value": false }] }, "message": "The offer is missing details" }
+        ]
+      },
+      {
+        "key": "welcome", "type": "draft_email", "title": "Draft the welcome",
+        "brief": "Welcome the new colleague and tell them when they start and what to bring.",
+        "facts": { "details": "{{steps.read.fields}}" },
+        "subject": "Welcome to the {{steps.read.fields.team}} team",
+        "body": "Hi {{steps.read.fields.name}},\n\nWe look forward to having you with us as {{steps.read.fields.position}} from {{steps.read.fields.joining}}. Please bring a photo ID and your bank details on the first day.\n\nPeople team"
+      },
+      {
+        "key": "review", "type": "approval", "title": "Confirm new employee",
+        "reason": "{{steps.checks.summary}}",
+        "facts": { "Name": "{{steps.read.fields.name}}", "Employee ID": "{{steps.read.fields.employee_id}}", "Position": "{{steps.read.fields.position}}", "Starts": "{{steps.read.fields.joining}}" },
+        "draft": { "subject": "{{steps.welcome.subject}}", "body": "{{steps.welcome.body}}" }
+      },
+      { "key": "create", "type": "write", "title": "Create the employee", "collection": "employees", "record": "{{steps.read.fields.employee_id}}", "values": { "name": "{{steps.read.fields.name}}", "email": "{{steps.read.fields.email}}", "team": "{{steps.read.fields.team}}", "position": "{{steps.read.fields.position}}", "joining": "{{steps.read.fields.joining}}", "status": "active", "leave_balance": 18 } },
+      { "key": "equipment", "type": "write", "title": "Request laptop and accounts", "collection": "it_requests", "record": "ONB-{{steps.read.fields.employee_id}}", "values": { "for": "{{steps.read.fields.name}}", "needed_by": "{{steps.read.fields.joining}}", "items": ["laptop", "email account", "badge"], "status": "open" } },
+      { "key": "send", "type": "send_email", "title": "Send the welcome", "to": "{{steps.read.fields.email}}", "subject": "{{steps.review.draft.subject}}", "body": "{{steps.review.draft.body}}" }
+    ]
+  }
+}

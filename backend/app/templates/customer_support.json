@@ -1,0 +1,42 @@
+{
+  "key": "customer_support",
+  "name": "Customer support",
+  "description": "Sorts an incoming message, opens a ticket and drafts a reply for an agent to check.",
+  "definition": {
+    "subject": "{{input.subject}}",
+    "inputs": [
+      { "name": "customer", "label": "Customer email", "kind": "email", "sample": "ritu@bluepeak.example" },
+      { "name": "subject", "label": "Subject", "sample": "Charged twice for March" },
+      { "name": "message", "label": "Message", "kind": "long_text", "sample": "Hello, my card was charged twice for the March invoice. Please refund the second payment." }
+    ],
+    "steps": [
+      { "key": "account", "type": "lookup", "title": "Find the customer", "collection": "customers", "record": "{{input.customer}}", "required": false },
+      {
+        "key": "sort", "type": "classify", "title": "Sort the message", "text": "{{input.subject}}\n{{input.message}}",
+        "labels": [
+          { "name": "billing", "description": "Charges, refunds, invoices and payment methods", "keywords": ["charge", "refund", "invoice", "payment", "billing", "card"] },
+          { "name": "delivery", "description": "Late, missing or damaged shipments", "keywords": ["deliver", "shipment", "late", "damaged", "tracking", "arrive"] },
+          { "name": "technical", "description": "Errors, sign-in trouble and faults in the product", "keywords": ["error", "crash", "login", "log in", "password", "bug", "broken"] },
+          { "name": "other", "description": "Anything else" }
+        ]
+      },
+      { "key": "ticket", "type": "write", "title": "Open a ticket", "unattended": true, "collection": "tickets", "record": "T-{{run.id}}", "values": { "customer": "{{input.customer}}", "subject": "{{input.subject}}", "category": "{{steps.sort.label}}", "status": "open" } },
+      {
+        "key": "reply", "type": "draft_email", "title": "Draft a reply",
+        "brief": "Reply to the customer's message. Acknowledge the specific problem and say what happens next. Do not promise a refund, credit or date.",
+        "facts": { "message": "{{input.message}}", "category": "{{steps.sort.label}}", "account": "{{steps.account.data}}" },
+        "subject": "Re: {{input.subject}}",
+        "body": "Hello,\n\nThank you for writing to us. Your {{steps.sort.label}} request is with the right team, and we will reply within one working day.\n\nCustomer support"
+      },
+      {
+        "key": "review", "type": "approval", "title": "Check the reply",
+        "reason": "Sorted as {{steps.sort.label}}. {{steps.sort.reason}}",
+        "facts": { "Customer": "{{input.customer}}", "Message": "{{input.message}}", "Category": "{{steps.sort.label}}", "Certainty": "{{steps.sort.confidence}}" },
+        "draft": { "subject": "{{steps.reply.subject}}", "body": "{{steps.reply.body}}" },
+        "allow_self_approval": true
+      },
+      { "key": "send", "type": "send_email", "title": "Send the reply", "to": "{{input.customer}}", "subject": "{{steps.review.draft.subject}}", "body": "{{steps.review.draft.body}}" },
+      { "key": "close", "type": "write", "title": "Update the ticket", "collection": "tickets", "record": "T-{{run.id}}", "values": { "status": "answered" } }
+    ]
+  }
+}
