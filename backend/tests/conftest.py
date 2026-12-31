@@ -26,5 +26,7 @@ def database():
 @pytest.fixture
 def two_tenants():
     with system_session() as db:
-        db.add_all([models.Tenant(id="a", name="A", slug="a"), models.Tenant(id="b", name="B", slug="b")])
+        db.add_all(
+            [models.Tenant(id="a", name="A", slug="a"), models.Tenant(id="b", name="B", slug="b")]
+        )
         db.commit()
