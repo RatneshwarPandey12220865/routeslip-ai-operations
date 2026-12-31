@@ -39,6 +39,10 @@ export function text(value: unknown): string {
   if (typeof value === "number") return value.toLocaleString("en-IN");
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (Array.isArray(value)) return value.length ? value.map(text).join(", ") : "None";
-  if (typeof value === "object") return JSON.stringify(value);
+  if (typeof value === "object") {
+    return Object.entries(value)
+      .map(([key, item]) => `${label(key).toLowerCase()} ${text(item)}`)
+      .join(", ");
+  }
   return String(value);
 }

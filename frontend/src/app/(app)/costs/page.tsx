@@ -51,7 +51,7 @@ export default function Costs() {
           {data.workflows.length === 0 ? (
             <Empty title="No model use in the last 30 days" />
           ) : (
-            <table className="w-full min-w-xl text-right tabular-nums">
+            <table className="w-full min-w-xl text-right">
               <thead>
                 <tr className="border-b border-rule text-soft">
                   <th className="px-5 py-3 text-left font-medium sm:px-7">Workflow</th>

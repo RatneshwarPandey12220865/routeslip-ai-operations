@@ -21,6 +21,7 @@ describe("format", () => {
     expect(text(null)).toBe("Not given");
     expect(text([])).toBe("None");
     expect(text(false)).toBe("No");
+    expect(text({ due_date: "2026-04-11", amount: 910 })).toBe("due date 2026-04-11, amount 910");
     expect(duration(1530)).toBe("1.5 s");
   });
 });
