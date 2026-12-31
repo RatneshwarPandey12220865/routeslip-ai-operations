@@ -37,4 +37,6 @@ def health() -> dict:
             connection.execute(text("SELECT 1"))
     except Exception as error:
         raise HTTPException(503, "The database is not reachable") from error
-    return {"status": "ok", "model": get_llm().name}
+    # The sign-in page offers the demo accounts only where they can exist.
+    demo = get_settings().environment != "production"
+    return {"status": "ok", "model": get_llm().name, "demo": demo}
