@@ -13,5 +13,7 @@ def load_templates() -> list[dict]:
         json.loads(path.read_text(encoding="utf-8")) for path in sorted(_FOLDER.glob("*.json"))
     ]
     for template in templates:
-        Definition.model_validate(template["definition"])
+        # Stored with every default filled in, the same form the API saves.
+        definition = Definition.model_validate(template["definition"])
+        template["definition"] = definition.model_dump(mode="json")
     return templates

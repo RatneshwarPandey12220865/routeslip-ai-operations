@@ -35,7 +35,7 @@
       {
         "key": "review", "type": "approval", "title": "Approve invoice for payment",
         "reason": "{{steps.checks.summary}}",
-        "facts": { "Vendor": "{{steps.vendor.data.name}}", "Invoice": "{{steps.read.fields.number}}", "Purchase order": "{{steps.read.fields.po_number}}", "Checks": "{{steps.checks.summary}}" },
+        "facts": { "Vendor": "{{steps.vendor.data.name}}", "Invoice": "{{steps.read.fields.number}}", "Purchase order": "{{steps.read.fields.po_number}}" },
         "draft": { "amount": "{{steps.read.fields.total}}", "due_date": "{{steps.read.fields.due_date}}" }
       },
       {

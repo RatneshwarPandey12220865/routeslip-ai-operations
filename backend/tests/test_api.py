@@ -165,6 +165,9 @@ def test_editing_a_workflow_versions_it_and_rejects_unsafe_steps(sign_in):
     current = admin.get(path).json()
     body = {k: current[k] for k in ("name", "description", "definition")}
 
+    assert all("required" in item for item in current["definition"]["inputs"])
+    assert admin.put(path, json=body).json()["version"] == 1  # nothing changed
+
     steps = [s for s in current["definition"]["steps"] if s["key"] != "review"]
     unsafe = {**body, "definition": {**current["definition"], "steps": steps}}
     assert admin.put(path, json=unsafe).status_code == 422
