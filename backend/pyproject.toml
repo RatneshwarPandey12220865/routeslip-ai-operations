@@ -1,0 +1,44 @@
+[project]
+name = "routeslip"
+version = "0.1.0"
+description = "Multi-tenant workflow automation with AI agents and human approval"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.120",
+  "uvicorn[standard]>=0.34",
+  "sqlalchemy>=2.0.36",
+  "alembic>=1.14",
+  "psycopg[binary]>=3.2",
+  "pydantic-settings>=2.6",
+  "email-validator>=2.2",
+  "pyjwt>=2.10",
+  "argon2-cffi>=23.1",
+  "langgraph>=1.0",
+  "langgraph-checkpoint-sqlite>=3.0",
+  "langgraph-checkpoint-postgres>=3.0",
+  "anthropic>=1.0",
+  "celery[redis]>=5.4",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "pytest-cov>=6.0", "httpx>=0.28", "ruff>=0.8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = ["B008", "S105", "S106", "RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+"migrations/*" = ["E501"]
