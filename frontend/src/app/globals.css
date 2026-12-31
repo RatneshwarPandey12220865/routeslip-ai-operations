@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+
+  --color-desk: #e6ebec;
+  --color-slip: #ffffff;
+  --color-ink: #16232b;
+  --color-soft: #51626b;
+  --color-rule: #c9d3d6;
+  --color-cabinet: #17343b;
+  --color-cabinet-soft: #a9c0c4;
+
+  /* Ink-pad colours. Each one also has a label or icon wherever it is used. */
+  --color-pad: #1f4fa3;
+  --color-pad-wash: #e4ebf8;
+  --color-approve: #17703f;
+  --color-reject: #ae2a26;
+  --color-wait: #8a5200;
+  --color-wait-wash: #fbefd9;
+  --color-reject-wash: #fae6e4;
+  --color-approve-wash: #e0f1e6;
+}
+
+@layer base {
+  html {
+    background: var(--color-desk);
+    color: var(--color-ink);
+    font-size: 15px;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-pad);
+    outline-offset: 2px;
+  }
+}
+
+/* A rubber stamp: the one loud element in the interface, used only for decisions. */
+.stamp {
+  display: inline-block;
+  padding: 0.3rem 0.65rem 0.25rem;
+  border: 2.5px solid currentColor;
+  border-radius: 4px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  mix-blend-mode: multiply;
+  mask-image: radial-gradient(circle at 18% 30%, #0009 0 5%, #000 14%), linear-gradient(#000, #000);
+  mask-composite: intersect;
+}
+.stamp small {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+.stamp-in {
+  animation: stamp 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes stamp {
+  from {
+    transform: rotate(-9deg) scale(1.7);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp-in {
+    animation: none;
+  }
+}
