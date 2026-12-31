@@ -12,6 +12,7 @@ import pytest
 
 from app import models
 from app.db import Base, get_engine, system_session
+from app.engine.checkpoints import prepare_checkpoints
 
 
 @pytest.fixture(autouse=True)
@@ -19,6 +20,7 @@ def database():
     engine = get_engine()
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
+    prepare_checkpoints()
     yield
     engine.dispose()
 
