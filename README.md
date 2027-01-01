@@ -41,8 +41,16 @@ With no credential, Routeslip uses a **rule-based offline model** that handles l
 and keyword matches. It needs no account and gives the same answer every time, which is what the
 tests use. Its token counts and costs are estimates and are shown as estimates.
 
-To use Claude Opus 5.6, set `ANTHROPIC_API_KEY`. Claude Opus 5.6 needs 30-day data retention on the
-account. If a request is declined by a safety classifier, it is retried on a fallback model.
+To use DeepSeek, create a key at [platform.deepseek.com](https://platform.deepseek.com/api_keys),
+copy `.env.example` to `.env` and put the key in `DEEPSEEK_API_KEY`. Docker Compose and a local start
+both read that file, and it is ignored by Git. The model is `deepseek-flash`; set
+`ROUTESLIP_DEEPSEEK_MODEL=deepseek-v4-pro` for the larger one.
+
+Claude Opus 5.6 is the alternative: leave the DeepSeek key empty and set `ANTHROPIC_API_KEY` in the
+environment. It needs 30-day data retention on the account, and a request that a safety classifier
+declines is retried on a fallback model.
+
+Costs are counted at DeepSeek's peak prices, so the real bill is the same or lower. Both paths are covered by tests that replace the server. Neither has been run against the live API in this repository.
 
 ## How it works
 
@@ -84,7 +92,7 @@ uv run python -m app.evals.run   # scores the document agent on labelled cases
 
 The offline model reads 18 of 21 fields and sorts 5 of 6 messages correctly. It misses the cases
 that need language understanding, such as an invoice written as a sentence. The same command scores
-Claude when a key is set.
+DeepSeek or Claude when a key is set.
 
 CI runs the backend tests on SQLite and PostgreSQL, checks that migrations match the models, builds
 the frontend, then starts the whole stack in Docker and takes one run from start to approval to
