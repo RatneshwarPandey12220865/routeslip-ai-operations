@@ -3,8 +3,13 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel, Field
 
-# USD per million tokens (input, output).
-PRICES = {"claude-opus-5-6": (4.0, 20.0)}
+# USD per million tokens: input, input read from the cache, output. For DeepSeek these are the peak
+# prices. At other hours it charges half, so the real bill is never higher than what we count.
+PRICES = {
+    "claude-opus-5-6": (4.0, 0.20, 20.0),
+    "deepseek-flash": (0.30, 0.006, 1.20),
+    "deepseek-v4-pro": (1.32, 0.044, 3.96),
+}
 
 
 class FieldSpec(BaseModel):
@@ -51,9 +56,11 @@ class Usage:
     estimated: bool = False
 
 
-def price(model: str, input_tokens: int, output_tokens: int) -> float:
-    per_input, per_output = PRICES.get(model, PRICES["claude-opus-5-6"])
-    return (input_tokens * per_input + output_tokens * per_output) / 1_000_000
+def price(model: str, input_tokens: int, output_tokens: int, cached: int = 0) -> float:
+    """`cached` is the part of the input tokens that came from the cache."""
+    fresh, hit, written = PRICES.get(model, PRICES["claude-opus-5-6"])
+    read = (input_tokens - cached) * fresh + cached * hit
+    return (read + output_tokens * written) / 1_000_000
 
 
 class ModelUnavailable(RuntimeError):

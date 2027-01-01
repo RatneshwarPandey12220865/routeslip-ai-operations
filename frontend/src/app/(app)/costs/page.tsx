@@ -21,7 +21,7 @@ export default function Costs() {
       {data.estimated && (
         <p className="mb-5 max-w-prose text-soft">
           These are estimates. The offline model is free, so tokens are worked out from text length
-          and priced at Claude Opus 5.6 rates to show what the same work would cost.
+          and priced at DeepSeek Flash peak rates to show what the same work would cost.
         </p>
       )}
       <div className="grid gap-5 xl:grid-cols-[1fr_20rem]">

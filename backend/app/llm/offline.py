@@ -19,7 +19,7 @@ from app.llm.base import (
     price,
 )
 
-_PRICED_AS = "claude-opus-5-6"
+_PRICED_AS = "deepseek-flash"
 _DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%d %B %Y", "%d %b %Y", "%B %d, %Y")
 
 
